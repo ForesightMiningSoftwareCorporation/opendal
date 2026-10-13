@@ -160,6 +160,7 @@ pub struct FsWriter {
     f: tokio::fs::File,
     #[cfg(target_os = "linux")]
     direct_io: Option<DirectIoAlignment>,
+    defer_sync: bool,
     /// User metadata to be written to xattr on Unix systems.
     #[cfg(unix)]
     user_metadata: Option<HashMap<String, String>>,
@@ -169,6 +170,37 @@ pub struct FsWriter {
 }
 
 impl FsWriter {
+    async fn sync_all(&self) -> Result<()> {
+        if self.defer_sync && cfg!(target_os = "linux") {
+            return Ok(());
+        }
+
+        #[cfg(target_vendor = "apple")]
+        if self.defer_sync {
+            let file = self
+                .f
+                .try_clone()
+                .await
+                .map_err(new_std_io_error)?
+                .into_std()
+                .await;
+            return tokio::task::spawn_blocking(move || {
+                use std::os::fd::AsRawFd;
+                // SAFETY: the file descriptor remains open throughout this call.
+                if unsafe { libc::fsync(file.as_raw_fd()) } == -1 {
+                    Err(std::io::Error::last_os_error())
+                } else {
+                    Ok(())
+                }
+            })
+            .await
+            .map_err(new_task_join_error)?
+            .map_err(new_std_io_error);
+        }
+
+        self.f.sync_all().await.map_err(new_std_io_error)
+    }
+
     async fn create(core: &FsCore, path: &str, op: &OpWrite) -> Result<Self> {
         let target_path = core.ensure_write_abs_path(&core.root, path).await?;
 
@@ -232,6 +264,7 @@ impl FsWriter {
                 if_not_exists: op.if_not_exists(),
                 f: tokio::fs::File::from_std(f),
                 direct_io: Some(alignment),
+                defer_sync: core.defer_sync,
                 #[cfg(unix)]
                 user_metadata,
                 #[cfg(unix)]
@@ -271,6 +304,7 @@ impl FsWriter {
             f,
             #[cfg(target_os = "linux")]
             direct_io: None,
+            defer_sync: core.defer_sync,
             #[cfg(unix)]
             user_metadata,
             #[cfg(unix)]
@@ -370,7 +404,7 @@ impl oio::Write for FsWriter {
         if let Err(err) = self.update_user_metadata() {
             return Err(self.cleanup_staged_on_permanent_error(err).await);
         }
-        if let Err(err) = self.f.sync_all().await.map_err(new_std_io_error) {
+        if let Err(err) = self.sync_all().await {
             return Err(self.cleanup_staged_on_permanent_error(err).await);
         }
 
@@ -455,7 +489,7 @@ impl oio::PositionWrite for FsWriter {
         if let Err(err) = self.update_user_metadata() {
             return Err(self.cleanup_staged_on_permanent_error(err).await);
         }
-        if let Err(err) = f.sync_all().map_err(new_std_io_error) {
+        if let Err(err) = self.sync_all().await {
             return Err(self.cleanup_staged_on_permanent_error(err).await);
         }
 
@@ -761,6 +795,7 @@ mod tests {
             root: root.clone(),
             atomic_write_dir: Some(staging.clone()),
             direct_io: false,
+            defer_sync: false,
             buf_pool: oio::PooledBuf::new(1),
         });
 
@@ -803,6 +838,7 @@ mod tests {
             root: root.clone(),
             atomic_write_dir: Some(staging.clone()),
             direct_io: false,
+            defer_sync: false,
             buf_pool: oio::PooledBuf::new(1),
         });
 

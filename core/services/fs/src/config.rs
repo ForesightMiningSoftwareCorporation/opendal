@@ -33,6 +33,9 @@ pub struct FsConfig {
 
     /// Bypass the page cache for file reads and writes on Linux. Defaults to `false`.
     pub direct_io: bool,
+
+    /// Defer durability until an explicit filesystem flush by the caller.
+    pub defer_sync: bool,
 }
 
 impl opendal_core::Configurator for FsConfig {

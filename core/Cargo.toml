@@ -420,3 +420,7 @@ tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = [
   "registry",
 ] }
+
+# Use the workspace core for local checks. Git consumers share the published core.
+[patch.crates-io.opendal-core]
+path = "core"

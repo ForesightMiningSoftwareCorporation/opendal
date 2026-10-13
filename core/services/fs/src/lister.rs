@@ -995,6 +995,7 @@ mod glob_tests {
             root: root.path().canonicalize().unwrap(),
             atomic_write_dir: None,
             direct_io: false,
+            defer_sync: false,
             buf_pool: oio::PooledBuf::new(1),
         });
 

@@ -30,6 +30,7 @@ pub struct FsCore {
     pub root: PathBuf,
     pub atomic_write_dir: Option<PathBuf>,
     pub direct_io: bool,
+    pub defer_sync: bool,
     pub buf_pool: oio::PooledBuf,
 }
 
