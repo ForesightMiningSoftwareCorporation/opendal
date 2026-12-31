@@ -38,5 +38,5 @@ opendal-core = { path = "../../core", version = "0.60.0", default-features = fal
 [dev-dependencies]
 futures = { workspace = true }
 opendal-core = { path = "../../core", version = "0.60.0" }
-opendal-service-fs = { path = "../../services/fs", version = "0.60.0" }
+opendal-service-fs = { path = "../../services/fs", version = "0.60.0-fsl.1" }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

@@ -7999,7 +7999,7 @@ dependencies = [
 
 [[package]]
 name = "opendal-service-fs"
-version = "0.60.0"
+version = "0.60.0-fsl.1"
 dependencies = [
  "bytes",
  "libc",

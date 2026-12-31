@@ -43,7 +43,7 @@ http = { workspace = true }
 opendal-layer-retry = { path = "../../layers/retry", version = "0.60.0" }
 opendal-layer-timeout = { path = "../../layers/timeout", version = "0.60.0" }
 opendal-layer-tracing = { path = "../../layers/tracing", version = "0.60.0" }
-opendal-service-fs = { path = "../../services/fs", version = "0.60.0" }
+opendal-service-fs = { path = "../../services/fs", version = "0.60.0-fsl.1" }
 opendal-service-http = { path = "../../services/http", version = "0.60.0" }
 tempfile = "3"
 tokio = { workspace = true, features = ["rt"] }
